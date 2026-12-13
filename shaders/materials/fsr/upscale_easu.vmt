@@ -1,0 +1,24 @@
+// FSR1 EASU upscale material (loaded by RenderUpscaleBlit in viewrender.cpp)
+// Place in the game VPK/game data: materials/fsr/upscale_easu.vmt
+"fsr/upscale_easu"
+{
+	"$basetexture"		"_rt_FullFrameFB1"
+	"$upscalestep"		"0"
+	"$srcwidth"			"1280"
+	"$srcheight"		"720"
+	"$dstwidth"			"1920"
+	"$dstheight"		"1080"
+	"$rcassharp"		"0.20"
+
+	// The shader is registered under this name in stdshaders (FSRUpscale.cpp)
+	"$shader"			"FSRUpscale"
+	"%no_tool_texture"	"1"
+
+	// fullscreen post-process: no lighting, no fog, no cull
+	"$model"			"0"
+	"$translucent"		"0"
+	"$alpha"			"1"
+	"$nocull"			"1"
+	"$nofog"			"1"
+	"$ignorez"			"1"
+}
