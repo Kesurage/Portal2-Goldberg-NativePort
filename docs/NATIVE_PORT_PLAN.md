@@ -72,6 +72,28 @@ That blit is the single integration point. This repo contains:
   (MIT, Copyright (c) 2021 Advanced Micro Devices, Inc.) used as the translation
   reference; kept verbatim for provenance.
 
+### GPU support matrix (user asked "FSR sgsr ok Mali etc")
+
+| Upscaler | Adreno | Mali | Powervr | Needs motion vectors | Status in this repo |
+|---|---|---|---|---|---|
+| FSR1 EASU/RCAS (`r_upscale_mode 1/2`) | ✅ | ✅ (fp32 12-tap; can be fill-bound — prefer SGSR1 on Mali) | ✅ | No | **Wired**: shader + hook + VMTs ready |
+| SGSR1 (`r_upscale_mode 3`) | ✅ (designed for it) | ✅ **(best on Mali: half-precision YUV 4-tap)** | ✅ | No | **Wired this round**: `patches/SGSR1_Blit.cpp` + `shaders/sgsr1_sm3.hlsl` + VMT (`PackSgsrCon` = exact translation of official `SgsrCon`) |
+| SGSR2 | ✅ (best) | ⚠️ (SM5 compute form) | ⚠️ | **Yes** (motion vectors + depth + history) | Staged only — engine must write motion vectors first |
+| FSR2 | ✅ | ⚠️ | ⚠️ | **Yes** (+ reactive mask) | Staged only — same blocker as SGSR2 |
+
+**"Fsr sgsr ok Mali etc" answered:** all three spatial paths (FSR1, SGSR1) are
+**vendor-neutral** — they are plain SM3 post-process passes, no Adreno intrinsic
+anywhere. FSR1's kernel is fp32 and 12 taps (fine on Adreno, can be fill-bound on
+Mali); SGSR1 was designed for mobile from the start (half-precision YUV edge
+detection, 4-tap kernel) and is usually the better pick on Mali. Recommendation:
+ship both behind `r_upscale_mode`, default 0 (stock bilinear); document "on Mali,
+try mode 3 first; on Adreno, mode 1 or 2".
+
+**SGSR2/FSR2 on Mali or anywhere:** both are temporal — they are blocked by the
+*engine*, not the GPU: this Source branch does not write motion vectors + depth +
+history for the world. That is the multi-week change (per-object velocity or the
+`MotionMatrix` path). GPU vendor is irrelevant to that blocker.
+
 **FSR 1.2 note:** "FSR 1.2" is not a thing upstream — the FSR1 line is v1.20210629
 (what we ported). The version bump after it is FSR 2.x (temporal).
 
@@ -87,12 +109,11 @@ That blit is the single integration point. This repo contains:
   stream, or the `MotionMatrix` path from later branches). Also its official form is
   HLSL for Unity (SM5/compute). Porting it = rewrite the resolve into SM3 GLSL AND add
   the motion vector pipeline. **Deferred until FSR1 validates.**
-- **SGSR1** (`shaders/sgsr1.hlsl`) is spatial like FSR1 — a second spatial option,
-  drop-in alternative for the same hook if EASU quality/perf disappoints on Adreno.
-  Same pattern: translate the `SGSR_Upscale` HLSL to SM3, add `r_upscale_mode 3`.
+- **SGSR1** (`shaders/sgsr1.hlsl`) is spatial like FSR1 — the mobile-first option,
+  now wired as `r_upscale_mode 3` (`patches/SGSR1_Blit.cpp`, `shaders/sgsr1_sm3.hlsl`,
+  `shaders/materials/sgsr/upscale.vmt`). Preferred on Mali.
 - **FSR2** (GPUOpen-Effects/FidelityFX-FSR2, MIT) needs the same temporal inputs as
-  SGSR2 plus a reactive-mask-aware resolve; same deferral applies. Do SGSR2 first
-  (Adreno-targeted, cheaper) unless the device is Mali.
+  SGSR2 plus a reactive-mask-aware resolve; same deferral applies.
 
 ### Build wiring (when we build later)
 

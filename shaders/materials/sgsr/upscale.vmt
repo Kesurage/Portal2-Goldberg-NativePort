@@ -1,0 +1,18 @@
+"sgsr/upscale"
+{
+	"$basetexture"		"_rt_FullFrameFB1"
+	"$srcwidth"			"1280"
+	"$srcheight"		"720"
+	"$dstwidth"			"1920"
+	"$dstheight"		"1080"
+
+	"$shader"			"SGSR1"
+	"%no_tool_texture"	"1"
+
+	"$model"			"0"
+	"$translucent"		"0"
+	"$alpha"			"1"
+	"$nocull"			"1"
+	"$nofog"			"1"
+	"$ignorez"			"1"
+}
